@@ -260,26 +260,26 @@ function pickVoice(){ if(!('speechSynthesis' in window))return; const vs=speechS
   csVoice=vs.find(v=>/^cs/i.test(v.lang)&&/zuzana/i.test(v.name))||vs.find(v=>/^cs/i.test(v.lang))||null; }
 if('speechSynthesis' in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice;}
 function utter(t,o={}){const u=new SpeechSynthesisUtterance(t);u.lang='cs-CZ';if(csVoice)u.voice=csVoice;
-  u.rate=o.rate||(S.slow?0.65:0.9);u.pitch=o.pitch||1.1;return u;}
+  u.rate=o.rate||(S.slow?0.65:0.9);u.pitch=o.pitch||1.1;u.volume=1;return u;}
 let tok=0;
 function say(t,o){ if(!('speechSynthesis' in window))return; tok++; speechSynthesis.cancel(); speechSynthesis.speak(utter(t,o)); }
 function sayList(list,o={}){ // o.gap, o.each(i), o.done()
   if(!('speechSynthesis' in window)){ o.done&&o.done(); return; }
-  speechSynthesis.cancel(); const my=++tok; let i=0; const gap=o.gap??380;
+  speechSynthesis.cancel(); const my=++tok; let i=0; const gap=o.gap??80;
   const nx=()=>{ if(my!==tok)return; if(i>=list.length){o.done&&o.done();return;}
     const idx=i, u=utter(list[i++],o); u.onstart=()=>o.each&&o.each(idx); u.onend=()=>setTimeout(nx,gap); speechSynthesis.speak(u); };
   nx();
 }
-const ROBOT={pitch:.55,rate:.6,gap:650};
+const ROBOT={pitch:.55,rate:.7,gap:40};
 const sylSay=s=>s.toLowerCase(), letterSay=c=>SOUND[c.toLowerCase()]||c.toLowerCase();
 function glideText(s){ return s; }
 
 let actx=null;
 function tone(type){ try{ actx=actx||new(window.AudioContext||window.webkitAudioContext)();
   const o=actx.createOscillator(),g=actx.createGain(),t=actx.currentTime; o.connect(g);g.connect(actx.destination);
-  if(type==='ok'){o.frequency.setValueAtTime(660,t);o.frequency.setValueAtTime(990,t+.12);g.gain.setValueAtTime(.18,t);}
-  else if(type==='drum'){o.type='sine';o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(55,t+.2);g.gain.setValueAtTime(.6,t);}
-  else {o.type='triangle';o.frequency.setValueAtTime(260,t);o.frequency.linearRampToValueAtTime(180,t+.25);g.gain.setValueAtTime(.15,t);}
+  if(type==='ok'){o.frequency.setValueAtTime(660,t);o.frequency.setValueAtTime(990,t+.12);g.gain.setValueAtTime(.35,t);}
+  else if(type==='drum'){o.type='sine';o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(55,t+.2);g.gain.setValueAtTime(.9,t);}
+  else {o.type='triangle';o.frequency.setValueAtTime(260,t);o.frequency.linearRampToValueAtTime(180,t+.25);g.gain.setValueAtTime(.3,t);}
   g.gain.exponentialRampToValueAtTime(.001,t+.35);o.start(t);o.stop(t+.36);}catch(e){} }
 
 /* ================= pomocné ================= */
@@ -411,7 +411,7 @@ function robotRound(){
     if(done) return;
     if(b.dataset.w===w.word){ done=true; b.classList.add('ok'); app.querySelectorAll('.opt').forEach(x=>x!==b&&x.classList.add('no'));
       $('#hint').innerHTML = phon ? `<b style="font-size:40px;letter-spacing:.1em">${[...w.word].map(c=>colored(c)).join(' ')}</b>` : wordHTML(w,'md');
-      bindSyl($('#hint')); sayList([parts.join(' '), w.word],{gap:250}); roundDone($('.stage'));
+      bindSyl($('#hint')); sayList([parts.join(' '), w.word],{gap:80}); roundDone($('.stage'));
     } else { shake(b); tone('no'); miss(w.word); $('#hint').textContent='Poslouchej ještě jednou 👂'; setTimeout(talk,500); }
   });
 }
@@ -428,7 +428,9 @@ function drumRound(){
       <div class="dots" id="dots"></div>
       <button class="speak light" id="reset">↺ Znovu</button> <button class="speak" id="ok">Hotovo ✔️</button>
       <div class="hint" id="hint"></div></div>`;
-  const sp=()=>say(w.word); $('#sp').onclick=sp; sp();
+  const sp=()=>say(w.word); $('#sp').onclick=sp;
+  const btn=$('#sp'), label=btn.innerHTML, myTok=tok; btn.innerHTML='👂 Pozor, poslouchej…';
+  setTimeout(()=>{ if(tok!==myTok||!document.body.contains(btn)) return; btn.innerHTML=label; sp(); },2000);
   $('#drum').onclick=()=>{ if(n>=6)return; n++; tone('drum'); $('#dots').insertAdjacentHTML('beforeend','<i></i>'); };
   $('#reset').onclick=()=>{ n=0; $('#dots').innerHTML=''; };
   let done=false;
@@ -437,7 +439,7 @@ function drumRound(){
     const hint=$('#hint');
     if(n===w.syl.length){ done=true; hint.innerHTML=wordHTML(w,'md'); bindSyl(hint);
       hint.insertAdjacentHTML('beforeend',`<div style="margin-top:8px">Ano, <b>${w.syl.length}</b> ${w.syl.length===1?'slabika':w.syl.length<5?'slabiky':'slabik'}! 🎉</div>`);
-      sayList(w.syl.map(sylSay),{gap:300,each:()=>tone('drum'),done:()=>say(w.word)});
+      sayList(w.syl.map(sylSay),{gap:80,each:()=>tone('drum'),done:()=>say(w.word)});
       $('#ok').style.display=$('#reset').style.display='none'; roundDone($('.stage'));
     } else { tone('no'); miss(w.word); n=0; $('#dots').innerHTML=''; hint.textContent='Poslouchej robota – bubnuje se mnou 🥁';
       sayList(w.syl.map(sylSay),{...ROBOT,each:()=>tone('drum')}); }
@@ -516,8 +518,9 @@ function winRound(){
     if(pos<ps.length){ ps[pos].classList.remove('cover'); ps[pos].classList.add('cur'); return; }
     $('#mv').style.display='none'; $('#chk').style.display='none';
     const fin=$('#fin'); fin.style.display='block';
-    fin.innerHTML=`<p style="font-size:20px">Teď <b>celé slovo</b> dohromady! 🗣️</p><button class="speak light" id="all">🔊 Kontrola slova</button>`;
-    $('#all').onclick=()=>sayList([...w.syl.map(sylSay),w.word],{gap:250});
+    fin.innerHTML=`<button class="speak" id="all">🔊 Celé slovo</button>`;
+    $('#all').onclick=()=>say(w.word);
+    say(w.word);
     const pics=READ_WORDS.filter(x=>x.pic&&x.pic!==w.pic);
     if(w.pic){
       const opts=shuffle([w,...shuffle(pics).slice(0,2)]);
@@ -581,7 +584,7 @@ function joinRound(){
   l2.onclick=()=>{
     if(step===0){ shake(l1); hint.textContent='Začni písmenkem vlevo 👈'; say('Začni zleva'); return; }
     if(step===1){ step=2; l2.classList.add('on'); hint.textContent='';
-      sayList([letterSay(b),sylSay(syl)],{gap:450});
+      sayList([letterSay(b),sylSay(syl)],{gap:200});
       setTimeout(()=>{ l1.classList.add('fly1'); l2.classList.add('fly2');
         setTimeout(()=>{ slot.innerHTML=colored(syl); slot.classList.add('full');
           const ex=READ_WORDS.filter(w=>readOk(w)&&w.pic&&w.syl[0]===syl);
@@ -607,14 +610,17 @@ function listenRound(){
       <button class="speak" id="sp">🔊 ${picMode?'Slovo':'Poslechni'}</button>
       <div class="opts">${opts.map((o,i)=>`<button class="opt ${['','alt','alt2'][i]}" data-s="${o}">${colored(o)}</button>`).join('')}</div>
       <div class="hint" id="hint"></div></div>`;
-  const sp=()=>picMode?say(word.word):say(sylSay(target)); $('#sp').onclick=sp; sp();
+  const sp=()=>picMode?say(word.word):say(sylSay(target)); $('#sp').onclick=sp;
+  // krátká příprava, aby se dítě stihlo soustředit
+  const btn=$('#sp'), label=btn.innerHTML, myTok=tok; btn.innerHTML='👂 Pozor, poslouchej…';
+  setTimeout(()=>{ if(tok!==myTok||!document.body.contains(btn)) return; btn.innerHTML=label; sp(); },2000);
   let done=false;
   app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{ const x=b.dataset.s;
     if(done){say(sylSay(x));return;}
     if(x===target){ done=true; b.classList.add('ok'); app.querySelectorAll('.opt').forEach(o=>o!==b&&o.classList.add('no'));
-      if(picMode){ $('#hint').innerHTML=wordHTML(word,'md'); bindSyl($('#hint')); sayList([sylSay(target),word.word],{gap:300}); } else say(sylSay(target));
+      if(picMode){ $('#hint').innerHTML=wordHTML(word,'md'); bindSyl($('#hint')); sayList([sylSay(target),word.word],{gap:80}); } else say(sylSay(target));
       roundDone($('.stage'));
-    } else { shake(b); tone('no'); miss(target); $('#hint').textContent='To je '+fmt(x)+'. Zkus to znovu 🙂'; sayList([sylSay(x),'Zkus to znovu'],{gap:250}); }
+    } else { shake(b); tone('no'); miss(target); $('#hint').textContent='To je '+fmt(x)+'. Zkus to znovu 🙂'; sayList([sylSay(x),'Zkus to znovu'],{gap:80}); }
   });
 }
 
@@ -638,7 +644,7 @@ function sortRound(){
       const pot=$('#pot'); pot.style.transition='all .5s'; pot.style.transform='scale(.2)'; pot.style.opacity='0';
       b.querySelector('.got').insertAdjacentHTML('beforeend',`<span>${fmt(syl)}</span>`);
       $('#hint').innerHTML=isLong(syl)?'Ano! Čárka = <b>dlouhá</b> slabika.':'Ano! Bez čárky = <b>krátká</b> slabika.';
-      sayList([sylSay(syl),isLong(syl)?'dlouhá':'krátká'],{gap:250}); roundDone($('.stage'));
+      sayList([sylSay(syl),isLong(syl)?'dlouhá':'krátká'],{gap:80}); roundDone($('.stage'));
     } else { shake(b); tone('no'); miss(syl); $('#hint').innerHTML='Podívej se na samohlásku 🔴 – má <b>čárku</b>?'; say(sylSay(syl)); }
   });
 }
@@ -655,13 +661,15 @@ function buildRound(){
       <div class="slots">${w.syl.map((x,i)=>`<div class="wslot" id="ws${i}"><span class="n">${i+1}</span></div>`).join('')}</div>
       <div class="opts">${tiles.map((t,i)=>`<button class="opt ${['','alt','alt2'][i%3]}" data-s="${t}">${colored(t)}</button>`).join('')}</div>
       <div class="hint" id="hint"></div></div>`;
-  const sp=()=>say(w.word); $('#sp').onclick=sp; sp();
+  const sp=()=>say(w.word); $('#sp').onclick=sp;
+  const btn=$('#sp'), label=btn.innerHTML, myTok=tok; btn.innerHTML='👂 Pozor, poslouchej…';
+  setTimeout(()=>{ if(tok!==myTok||!document.body.contains(btn)) return; btn.innerHTML=label; sp(); },2000);
   app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{ if(filled>=w.syl.length)return; const x=b.dataset.s;
     if(x===w.syl[filled]){ const sl=$('#ws'+filled); sl.innerHTML=`<span class="n">${filled+1}</span>`+colored(x); sl.classList.add('full','s'+(filled%2));
       b.classList.add('used'); filled++;
       if(filled<w.syl.length){ say(sylSay(x)); $('#hint').textContent='Dobře! A teď další slabika.'; }
-      else { $('#hint').innerHTML=wordHTML(w,'lg'); bindSyl($('#hint')); sayList([...w.syl.map(sylSay),w.word],{gap:350}); roundDone($('.stage')); }
-    } else { shake(b); tone('no'); miss(w.word); $('#hint').textContent='To je '+fmt(x)+'. Poslechni slovo ještě jednou 👂'; sayList([sylSay(x),w.word],{gap:350}); }
+      else { $('#hint').innerHTML=wordHTML(w,'lg'); bindSyl($('#hint')); sayList([sylSay(x),w.word],{gap:250}); roundDone($('.stage')); }
+    } else { shake(b); tone('no'); miss(w.word); $('#hint').textContent='To je '+fmt(x)+'. Poslechni slovo ještě jednou 👂'; sayList([sylSay(x),w.word],{gap:80}); }
   });
 }
 
@@ -673,7 +681,7 @@ function readRound(){
     <div class="stage"><div class="cards">${pool.map((w,i)=>`<div class="wcard" id="wc${i}"><div class="pic">${w.pic||''}</div>${wordHTML(w,'md')}
       <div class="tools"><button data-i="${i}" class="hear">🔊</button><button data-i="${i}" class="ok">✔️</button></div></div>`).join('')}</div></div>`;
   bindSyl(app);
-  app.querySelectorAll('.hear').forEach(b=>b.onclick=()=>{const w=pool[b.dataset.i];sayList([...w.syl.map(sylSay),w.word],{gap:300});});
+  app.querySelectorAll('.hear').forEach(b=>b.onclick=()=>{const w=pool[b.dataset.i];sayList([...w.syl.map(sylSay),w.word],{gap:80});});
   let n=0;
   app.querySelectorAll('.tools .ok').forEach(b=>b.onclick=()=>{ const c=$('#wc'+b.dataset.i); if(c.classList.contains('read'))return;
     c.classList.add('read'); tone('ok'); n++; if(n===pool.length){ say('Super! Všechno jsi přečetl.'); roundDone($('.stage')); } });
@@ -740,6 +748,10 @@ function parents(){
 }
 
 $('#homeBtn').onclick=home; $('#parentBtn').onclick=parents;
+setBricks(); home();
+</script>
+</body>
+</html>
 setBricks(); home();
 </script>
 </body>
