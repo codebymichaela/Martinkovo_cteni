@@ -668,7 +668,7 @@ function buildRound(){
     if(x===w.syl[filled]){ const sl=$('#ws'+filled); sl.innerHTML=`<span class="n">${filled+1}</span>`+colored(x); sl.classList.add('full','s'+(filled%2));
       b.classList.add('used'); filled++;
       if(filled<w.syl.length){ say(sylSay(x)); $('#hint').textContent='Dobře! A teď další slabika.'; }
-      else { $('#hint').innerHTML=wordHTML(w,'lg'); bindSyl($('#hint')); sayList([sylSay(x),w.word],{gap:250}); roundDone($('.stage')); }
+      else { $('#hint').innerHTML=wordHTML(w,'lg'); bindSyl($('#hint')); sayList([...w.syl.map(sylSay),w.word],{gap:80}); roundDone($('.stage')); }
     } else { shake(b); tone('no'); miss(w.word); $('#hint').textContent='To je '+fmt(x)+'. Poslechni slovo ještě jednou 👂'; sayList([sylSay(x),w.word],{gap:80}); }
   });
 }
